@@ -44,7 +44,8 @@ class RadioEncoder(LangSpatialGlobalImageEncoder):
     self.return_radio_features = return_radio_features
     self.use_summ_proj_for_spatial = use_summ_proj_for_spatial
     adaptor_names = [lang_model] if lang_model is not None else None
-    self.model = torch.hub.load("NVlabs/RADIO", "radio_model",
+    # Explicit ref avoids Torch Hub's online main/master probe even with cache.
+    self.model = torch.hub.load("NVlabs/RADIO:main", "radio_model",
                                 version=model_version, progress=True,
                                 skip_validation=True,
                                 adaptor_names=adaptor_names)

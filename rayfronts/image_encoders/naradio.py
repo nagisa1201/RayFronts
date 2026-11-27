@@ -195,7 +195,8 @@ class NARadioEncoder(LangSpatialGlobalImageEncoder):
 
     self.model_version = model_version
     self.return_radio_features = return_radio_features
-    self.model = torch.hub.load("NVlabs/RADIO", "radio_model",
+    # Explicit ref avoids Torch Hub's online main/master probe even with cache.
+    self.model = torch.hub.load("NVlabs/RADIO:main", "radio_model",
                                 version=model_version, progress=True,
                                 skip_validation=True,
                                 adaptor_names=[lang_model])
