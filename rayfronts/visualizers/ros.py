@@ -11,11 +11,24 @@ import threading
 from typing_extensions import override
 from typing import Tuple
 import logging
+import hashlib
+import re
 
 import torch
 import numpy as np
 
 logger = logging.getLogger(__name__)
+
+
+def _ros_topic_key(key: str) -> str:
+  """Keep existing topic paths; encode free-text labels for ROS publication only."""
+  def token(value):
+    if len(value) <= 64 and re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*', value):
+      return value
+    readable = re.sub(r'[^A-Za-z0-9_]', '_', value)[:48]
+    digest = hashlib.sha256(value.encode('utf-8')).hexdigest()[:12]
+    return f'q_{readable}_{digest}'
+  return '/'.join(token(value) for value in key.split('/'))
 
 try:
   import rclpy
@@ -121,12 +134,13 @@ class Ros2Vis(Mapping3DVisualizer):
     try:
       return self._publishers[key]
     except KeyError:
+      topic_key = _ros_topic_key(key)
       pub =  self._rosnode.create_publisher(
         msg_type,
-        f"{self.topic_prefix}/{key}",
+        f"{self.topic_prefix}/{topic_key}",
         self._qos_profile)
       self._publishers[key] = pub
-      logger.info("Publisher %s/%s initialized.", self.topic_prefix, key)
+      logger.info("Publisher %s/%s initialized (layer=%s).", self.topic_prefix, topic_key, key)
       return pub
 
   @override

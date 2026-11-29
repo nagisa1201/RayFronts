@@ -1,3 +1,4 @@
+import os
 import torch
 import time
 import numpy as np
@@ -22,10 +23,26 @@ class BehaviorManager:
         self.lvlm_guided_behavior = LvlmBehavior(self.get_clock, publisher_dict, node)
         # behavior strategies - each behavior should be added in the order of priority (voxel->ray->LVLM->frontier)
         self.behaviors = [self.voxel_behavior, self.ray_behavior, self.lvlm_guided_behavior, self.frontier_behavior] #full RAVEN
-        #self.behaviors = [self.voxel_behavior, self.ray_behavior, self.frontier_behavior] #no LVLM (ablations)
-        #self.behaviors = [self.voxel_behavior, self.frontier_behavior] # no ray-based search (ablations)
-        #self.behaviors = [self.ray_behavior, self.frontier_behavior] #no voxel-based search (ablations)
-        #self.behaviors = [self.frontier_behavior] # pure frontier-based exploration
+        # Baseline selection is separate from the ablation configurations below.
+        method = os.environ.get('RAVEN_METHOD', 'raven')
+        if method == 'frontier3d':
+            self.behaviors = [self.frontier_behavior]
+        elif method != 'raven':
+            raise ValueError('Unsupported mapping-server method: ' + method)
+        # Paper Table II: frontier exploration remains the fallback in every row.
+        ablation = os.environ.get('RAVEN_ABLATION', 'full')
+        variants = {
+            'full': [self.voxel_behavior, self.ray_behavior, self.lvlm_guided_behavior, self.frontier_behavior],
+            'voxel': [self.voxel_behavior, self.frontier_behavior],
+            'ray': [self.ray_behavior, self.frontier_behavior],
+            'voxel-ray': [self.voxel_behavior, self.ray_behavior, self.frontier_behavior],
+        }
+        if ablation not in variants or (method != 'raven' and ablation != 'full'):
+            raise ValueError('Invalid RAVEN ablation/method combination: ' + ablation + '/' + method)
+        if method == 'raven':
+            self.behaviors = variants[ablation]
+        print('[RAVEN behavior configuration] method=' + method + ' ablation=' + ablation +
+              ' behaviors=' + ','.join(type(b).__name__ for b in self.behaviors), flush=True)
 
     def mode_select(self, queries_labels, target_objects, queries_feats, mapper, publisher_dict, subscriber_dict):
         for behavior in self.behaviors:

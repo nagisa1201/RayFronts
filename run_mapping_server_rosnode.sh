@@ -1,4 +1,5 @@
 #!/bin/bash
+set -euo pipefail
 
 cd /workspace/RayFronts
 
@@ -6,13 +7,13 @@ HYDRA_FULL_ERROR=1 python3 -m rayfronts.mapping_server_rosnode \
 	dataset=ros2isaacsim \
 	mapping=semantic_ray_frontiers_map \
 	mapping.vox_size=0.5 \
-	dataset.rgb_resolution=[448,448] \
-	dataset.depth_resolution=[448,448] \
+	'dataset.rgb_resolution=[448,448]' \
+	'dataset.depth_resolution=[448,448]' \
 	dataset.frame_skip=10 \
 	mapping.max_rays_per_frame=50 \
 	mapping.vox_accum_period=2 \
 	mapping.occ_observ_weight=100 \
 	mapping.max_occ_cnt=100 \
 	mapping.ray_accum_period=4 \
-	mapping.ray_accum_phase=2
+	mapping.ray_accum_phase=2 "$@"
 
