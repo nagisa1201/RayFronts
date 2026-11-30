@@ -8,6 +8,7 @@ from rayfronts.utils import compute_cos_sim
 from nav_msgs.msg import Path
 from geometry_msgs.msg import PoseStamped
 import random
+import os
 
 class VoxelBehavior:
     def __init__(self, get_clock):
@@ -18,6 +19,10 @@ class VoxelBehavior:
         self.visited_clusters = []
         self.unvisited_clusters = []
         self.prev_voxel_cluster_ids = 0
+        self.waypoint_radius = float(os.environ.get('RAVEN_WAYPOINT_RADIUS', '3.0'))
+        if not np.isfinite(self.waypoint_radius) or self.waypoint_radius <= 0:
+            raise ValueError('RAVEN_WAYPOINT_RADIUS must be a finite positive number')
+        print(f'[VoxelBehavior] waypoint arrival radius <{self.waypoint_radius:g}m', flush=True)
 
     def condition_check(self, queries_labels, target_objects, queries_feats, mapper, publisher_dict, subscriber_dict):
         if queries_labels is None:
@@ -191,7 +196,7 @@ class VoxelBehavior:
 
         print("cur_pose_np - target_waypoint2 distance: ", np.linalg.norm(cur_pose_np - target_waypoint2))
         
-        if np.linalg.norm(cur_pose_np - target_waypoint2) < 3.0:
+        if np.linalg.norm(cur_pose_np - target_waypoint2) < self.waypoint_radius:
             if sorted_voxel_clusters_by_dist:
                 current_close_cluster = np.array(sorted_voxel_clusters_by_dist[0][1])
                 self.visited_clusters.append(current_close_cluster)
