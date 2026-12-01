@@ -32,6 +32,11 @@ class FrontierBehavior:
             #filter out frontier points that are under the height of 1.5m
             transformed_frontiers = transformed_frontiers[transformed_frontiers[:, 2] > 1.5]
 
+            # Empty input: retain the existing waypoint until the next map update.
+            # Do not change clustering, ranking, thresholds or random selection.
+            if transformed_frontiers.shape[0] == 0:
+                return waypoint_locked, target_waypoint, target_waypoint2
+
             #DBSCAN clustering for frontier-points
             frontiers_cpu = transformed_frontiers.detach().cpu().numpy()
             clustering = DBSCAN(eps=2.7, min_samples=3).fit(frontiers_cpu)
@@ -46,6 +51,8 @@ class FrontierBehavior:
                 #only if the centroid's height is above 2m, append to the viewpoints
                 if centroid_torch[2] > 2.0:
                     viewpoints.append(centroid_torch)
+            if not viewpoints:
+                return waypoint_locked, target_waypoint, target_waypoint2
             viewpoints = torch.stack(viewpoints)
 
             cent_msg = self.create_pointcloud2_msg(viewpoints)
